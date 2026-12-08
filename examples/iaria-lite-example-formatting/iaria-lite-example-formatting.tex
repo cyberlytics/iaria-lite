@@ -37,7 +37,11 @@
   maxnames=5,
   minnames=1,
   maxcitenames=2,
-  mincitenames=1
+  mincitenames=1,
+  %%% IARIA requires format for "Accessed: " dates in YYYY-MM-DD
+  %urldate=iso8601, % DEPRECATED, use iso
+  urldate=iso, % iso requires also seconds=true
+  seconds=true
 ]{biblatex}
 
 % Due to applied option defernumbers=true:
@@ -47,8 +51,11 @@
 \let\blx@rerun@biber\relax
 \makeatother
 
-% When using multiple citation keys in the same \cite command, change "[1], [5], [7]" to IARIA-required "[1][5][7]":
-\renewcommand*{\multicitedelim}{}
+% When using multiple citation keys in the same \cite command,
+% change IEEEtran "[1], [5], [7]" to IARIA-required "[1][5][7]":
+%\renewcommand*{\multicitedelim}{][} % for numeric-comp
+\renewcommand*{\multicitedelim}{}    % for ieee-comp
+%\renewcommand*{\multiciterangedelim}{]--[} % only required for numeric-comp, not for ieee-comp
 
 % Diferring fro IEEE, IARIA requires the bibliography in 9 point font
 % (Command \bibfont depends on biblatex)

@@ -1,5 +1,5 @@
 \PassOptionsToPackage{cmyk,table}{xcolor}
-\documentclass[conference,flushend]{iaria-lite}
+\documentclass[conference,pbalance]{iaria-lite} % Optional: flushend or pbalance
 \pdfoutput=1 % pdflatex hint for arxiv.org (within first 5 lines)
 
 % BEWARE: iaria-lice.cls requires NO specific TeX stack!
@@ -41,7 +41,11 @@
   maxnames=5,
   minnames=1,
   maxcitenames=2,
-  mincitenames=1
+  mincitenames=1,
+  %%% IARIA requires format for "Accessed: " dates in YYYY-MM-DD
+  %urldate=iso8601, % DEPRECATED, use iso
+  urldate=iso, % iso requires also seconds=true
+  seconds=true
 ]{biblatex}
 
 % Due to applied option defernumbers=true:
@@ -51,8 +55,11 @@
 \let\blx@rerun@biber\relax
 \makeatother
 
-% When using multiple citation keys in the same \cite command, change "[1], [5], [7]" to IARIA-required "[1][5][7]":
-\renewcommand*{\multicitedelim}{}
+% When using multiple citation keys in the same \cite command,
+% change IEEEtran "[1], [5], [7]" to IARIA-required "[1][5][7]":
+%\renewcommand*{\multicitedelim}{][} % for numeric-comp
+\renewcommand*{\multicitedelim}{}    % for ieee-comp
+%\renewcommand*{\multiciterangedelim}{]--[} % only required for numeric-comp, not for ieee-comp
 
 % Diferring fro IEEE, IARIA requires the bibliography in 9 point font
 % (Command \bibfont depends on biblatex)
@@ -217,6 +224,8 @@ The \textsmaller{IARIA} formatting rules \cite{iaria2014formattingrules} are ado
 In addition, be aware of the supplementary \textsmaller{IARIA} editorial rules \cite{iaria2009editorialrules} \faWarning{} that provide a beginner-friendly set of further advices.
 It is recommended to use a grammar tool, e.\,g., the LanguageTool \cite{languagetool} browser plugin in combination with Overleaf \cite{overleaf}.
 
+Testing multicitedelim \cite{iaria2014formattingrules,iaria2009editorialrules} and multiciterangedelim \cite{iaria2014formattingrules,ieee2018formattingrules,iaria2009editorialrules}.
+
 \lipsum[12]
 
 \{\faWarning{} \textsmaller{IARIA} editorial rules: Introduction must end with a paragraph describing the structure of the paper!\}
@@ -238,22 +247,18 @@ The remainder of the paper is organized as follows: In Section~II, …
 \{\,\faWarning{} For beginners: you must not leave the bibliography blank. Add appropriate references to your related work.\}
 %
 %\vspace{\baselineskip}
-A selection of previous  \textsmaller{IARIA} publications of the CyberLytics lab
+Previous  \textsmaller{IARIA} publications of the CyberLytics lab
 %
-%
-%% INSTRUCTION: Remove the irrelevant ones and cite
-%% the ones that are actually related on technological
-%% level or that address the same domain.
-%% This listing is just as a stimulus:
 \cite{%
+StNe25kosmosisapproach,%
 StNe25kosmosisGraphConstruction,%
+StNe25kosmosisUseCase,%
 LeNe24goalHijackingLLMs,%
 LeNe24vocattllm,%
 PANP23seccloudfogai,%
 StNe23foodfresh}
 %
-%
-is included as reference and further example.
+are included as reference and further example.
 
 % ======== References =========
 \printbibliography

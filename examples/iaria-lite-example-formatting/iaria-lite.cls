@@ -1,4 +1,4 @@
-%# Copyright (c) 2023-2025 Christoph P. Neumann
+%# Copyright (c) 2023-2026 Christoph P. Neumann
 
 % DISCLAIMER:
 % I had to decide whether to hardcode required usage of IEEEtran "conference"
@@ -12,7 +12,7 @@
 
 \NeedsTeXFormat{LaTeX2e}
 
-\ProvidesClass{iaria-lite}[2025/03/30 IARIA-lite template v0.7]
+\ProvidesClass{iaria-lite}[2026/01/26 IARIA-lite template v0.9.1]
 
 % Define marker counter for options (counter are global in latex):
 \newcounter{iaria@subfigtracker}
