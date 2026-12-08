@@ -3,22 +3,23 @@
 % DISCLAIMER:
 % I had to decide whether to hardcode required usage of IEEEtran "conference"
 % option into my class. I decided against it.
-% Thus, it is required to use IARIA class like this:
-% \documentclass[conference]{iaria}.
-% The iaria class passes all class options (like "conference") to IEEEtran.
+% Thus, it is required to use the IARIA-lite class like this:
+% \documentclass[conference]{iaria-lite}.
+% The iaria-lite class passes all class options (like "conference") to IEEEtran.
 % The reasoning: There might be a future use case (speculatively) to pass
 % IEEEtran options like "a4paper", for IARIA purposes (?)
 % For now, IARIA requires IEEE "conference" option, only.
 
 \NeedsTeXFormat{LaTeX2e}
 
-\ProvidesClass{iaria-lite}[2026/01/26 IARIA-lite template v0.9.1]
+\ProvidesClass{iaria-lite}[2026/12/08 IARIA-lite template v0.10.0]
 
 % Define marker counter for options (counter are global in latex):
 \newcounter{iaria@subfigtracker}
 \newcounter{iaria@subcaptiontracker}
 \newcounter{iaria@pbalancetracker}
 \newcounter{iaria@flushendtracker}
+\newcounter{iaria@doubleblindtracker}
 
 % Declare options:
 
@@ -42,6 +43,14 @@
   \setcounter{iaria@flushendtracker}{1}
   \typeout{iaria class: flushend option is set.}
 }
+
+\DeclareOption{double-blind}{
+  \setcounter{iaria@doubleblindtracker}{1}
+  \typeout{iaria-lite class: double-blind option is set.}
+}
+% synonymous:
+\DeclareOption{doubleblind}{\ExecuteOptions{double-blind}}
+\DeclareOption{anonymous}{\ExecuteOptions{double-blind}}
 
 % We'll pass any document class options along to the underlying class
 % required IEEE options: conference! For IARIA purposes.
@@ -101,7 +110,7 @@
 
 % IARIA requires to bring the table caption
 % in the same line as label "TABLE I"
-\usepackage{etoolbox}
+\RequirePackage{etoolbox}
 \makeatletter
 \patchcmd{\@makecaption}
   {\\}
@@ -169,6 +178,41 @@
   \typeout{iaria class: load flushend package.}
   \RequirePackage{flushend}
 \fi
+
+% ========================================================
+% Double-blind submission support:
+\newif\ifdoubleblind
+\ifnum\value{iaria@doubleblindtracker}=1
+  \doubleblindtrue
+  \makeatletter
+  % Replace author block with standardized anonymous placeholder
+  \renewcommand{\author}[1]{%
+    \gdef\@author{%
+      \IEEEauthorblockN{Anonymous Authors}%
+      \IEEEauthorblockA{\textit{Anonymous Affiliation}\\
+      Anonymous Location\\
+      Email: anonymous@example.com}%
+    }%
+  }
+  % Suppress thanks footnotes and running headers
+  \renewcommand{\thanks}[1]{}
+  \renewcommand{\markboth}[2]{}
+  % Strip PDF metadata
+  \AtBeginDocument{%
+    \hypersetup{%
+      pdfauthor={Anonymous},%
+      pdfsubject={},%
+      pdfkeywords={}%
+    }%
+  }%
+  \makeatother
+  % Convenience macro for conditional anonymization in document body
+  \newcommand{\anonymize}[2][Omitted for double-blind review]{#1}
+\else
+  \doubleblindfalse
+  \newcommand{\anonymize}[2][Omitted for double-blind review]{#2}
+\fi
+% ========================================================
 
 % ========================================================
 % Packages with recommendation to load them last:

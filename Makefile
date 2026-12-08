@@ -48,7 +48,7 @@ $(OBJ) : $(SRC) $(MAKEDTX)
 		-src "($(subst $() $(),|,$(SRC)))=>\1" \
 		-dir "src" \
 		-author "$(AUTHORS)" \
-		-date "2024-$(shell date +%Y)" \
+		-date "2023-$(shell date +%Y)" \
 		-setambles ".*=>\nopreamble" \
 		-doc "doc/iaria-lite.tex" \
 		-preamble "$(LICENSE_TEXT)" \

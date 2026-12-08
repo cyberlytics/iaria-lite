@@ -8,6 +8,8 @@ This package provides a convenient environment for writing IARIA (International 
 
 It does not implement the specifications for the IARIA citation style, for which you have to use the iaria class.
 
+The class option `double-blind` (aliases: `doubleblind`, `anonymous`) produces an anonymous review version and provides `\anonymize` for inline redaction.
+
 
 DISCLAIMER: If your are using biblatex/biber, it is recommended to use [CTAN](https://ctan.org/) package [IARIA](https://ctan.org/pkg/iaria).
 

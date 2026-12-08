@@ -13,7 +13,7 @@
 \title{\textsf{iaria-lite}\\
  An Unofficial IARIA LaTeX Class (Lite Version)}
 \author{Christoph P.\ Neumann \texttt{$<$cyberpetaneuron@gmail.com$>$}}
-\date{Version 0.9.1}
+\date{Version 0.10.0}
 \maketitle
 \PrintChanges
 
@@ -95,6 +95,8 @@ supports the following options:
 \item |subcaption| Loads subcaption package with IARIA style settings
 \item |flushend|   Activate flushend package (compatible with arXiv build process)
 \item |pbalance|   Activate pbalance package (incompatible with arXiv build process)
+\item |double-blind| Enable anonymous review\\
+      (aliases: |doubleblind|, |anonymous|)
 \end{itemize}
 
 BEWARE: Usually, you will/must provide IEEEtran option ``conference'' to the iaria package, both for IARIA conferences AND for IARIA journals! Because for IARIA, the formatting rules are the same for conferences and journals -- in contrast to IEEE. Its conference style is the base for IARIA formatting.
@@ -119,6 +121,23 @@ Both well-known packages subfig and subcaption can be used.
 However, they are not compatible with each other and we can either load one or the other.
 Both require dedicated style settings to be compatible with IARIA formatting rules.
 Thus, the document class provides options to load them for you with correct settings.
+
+About anonymous review:
+The class option |double-blind| (aliases: |doubleblind| and |anonymous|)
+replaces the author block with an anonymous placeholder, suppresses
+thanks footnotes and running headers, and strips author-identifying
+PDF metadata. In the document body, use
+|\anonymize[replacement]{content}| to substitute sensitive content:
+in anonymous mode it prints the optional replacement (the default is
+``Omitted for double-blind review''), otherwise it prints the content.
+The same source therefore compiles to both the anonymous and the
+camera-ready version. Do not reintroduce identifying information
+through a manual author block when anonymous mode is enabled.
+
+The switch |\ifdoubleblind| is available for conditional content.
+Anonymization is not automatic for everything: bibliography entries, figures,
+URLs, self-citations, and acknowledgments remain the author's responsibility.
+Use |\anonymize| for such content or remove it from the anonymous version.
 
 In order, to configure table/figure captions correctly for IARIA requirements, the package caption is used.
 There would be other options to achieve this, however, the babel package is disruptive to the table label -- using package caption provides stability to the label configuration against babel intervention.
