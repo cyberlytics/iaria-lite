@@ -11,18 +11,22 @@
   An Unofficial IARIA LaTeX Class (Lite Version)}
 \author{Christoph P.\ Neumann\\
   \href{mailto:cyberpetaneuron@gmail.com}{\texttt{cyberpetaneuron@gmail.com}}}
-\date{Version 0.10.0 (2026-12-08)}
+\date{Version 0.12.0 (2026-12-10)}
 \maketitle
 
 \begin{abstract}
   The \textsf{iaria-lite} class provides a convenient environment for writing
-  IARIA scholarly publications. It does not implement the IARIA specification
-  for the citation style, because that would presuppose a particular
-  technology stack such as \textsf{biblatex} with \textsf{biber}. Instead,
-  \textsf{iaria-lite} prescribes neither a \TeX{} engine nor a bibliography
-  processor and has been tested with pdf\LaTeX{}, Xe\LaTeX{}, and Lua\LaTeX{}.
-  If you use \textsf{biblatex} with \textsf{biber}, prefer the sibling class
-  \textsf{iaria}.
+  IARIA scholarly publications. It is a thin wrapper around the
+  \textsf{iaria} class: it loads \textsf{iaria} in the bibliography-neutral
+  |bibtex| mode and inherits the complete IARIA layout, so both packages always
+  produce the same page layout. The wrapper contains no formatting code of its
+  own and therefore requires the \textsf{iaria} package to be installed.
+  It does not implement the IARIA specification for the citation style,
+  because that would presuppose a particular technology stack such as
+  \textsf{biblatex} with \textsf{biber}. The class prescribes neither a
+  \TeX{} engine nor a bibliography processor and has been tested with
+  pdf\LaTeX{}, Xe\LaTeX{}, and Lua\LaTeX{}. If you need the IARIA citation
+  style, use the sibling class \textsf{iaria} directly.
 \end{abstract}
 
 \tableofcontents
@@ -39,7 +43,10 @@ files run
 
 This writes all \LaTeX-specific files into the current directory. You can
 either use them for a single paper project or integrate them into your
-\TeX\ installation.
+\TeX\ installation. The archive installs only \texttt{iaria-lite.cls}; the
+\textsf{iaria} package (version 0.13.0 or later) must be installed as well. It is not bundled, because a
+second copy of \texttt{iaria.cls} would conflict with the \textsf{iaria}
+package in a shared \TeX\ installation.
 
 For a single project, simply copy the generated files into the project
 folder.
@@ -62,12 +69,13 @@ inside a \TeX\ installation. Adapt it to your environment and rerun
 
 \section{Quick start}
 
-The archive \path{iaria-lite-example-ctan.zip} contains a complete,
-self-contained example. Unzip it and compile
-\path{iaria-lite-example-ctan.tex} to see the class in action. Further
+The archive \path{iaria-lite-example-ctan.zip} contains a complete example.
+It assumes that \textsf{iaria-lite} and \textsf{iaria} are installed. Unzip it
+and compile \path{iaria-lite-example-ctan.tex} to see the class in action. Further
 examples (IMRaD structure, double-blind review, subfigure variants) are
-available in the source repository. The IMRaD example uses classic BibTeX;
-the CTAN example shows how to plug in \textsf{biblatex} instead.
+available in the source repository. The IMRaD examples come in pairs: the
+\path{-bibtex} projects use classic BibTeX, and the \path{-biblatexbiber}
+projects use \textsf{biblatex} with \textsf{biber}.
 
 A minimal document with classic BibTeX looks like this:
 
@@ -113,9 +121,11 @@ Compile the document with
 \end{verbatim}
 
 The lines \texttt{inputenc} and \texttt{fontenc} are only needed for
-pdf\LaTeX. With Xe\LaTeX{} or Lua\LaTeX{} omit them (and use
-\textsf{fontspec} if you want to select fonts explicitly). The class itself
-does not load either package, which is what keeps it engine-independent.
+pdf\LaTeX. With Xe\LaTeX{} or Lua\LaTeX{} omit them; the inherited
+\textsf{iaria} layout selects the OpenType fonts via \textsf{fontspec}. Since
+\textsf{iaria-lite} is a wrapper, the \textsf{iaria} documentation remains the
+reference for the layout itself; this document focuses on the wrapper contract
+and the bibliography neutrality.
 
 The class assumes that you are familiar with \textsf{IEEEtran}. The
 formatting of the author block, for instance, is not documented here; refer
@@ -144,7 +154,10 @@ existed you had to make all these adjustments yourself.
 The class \texttt{iaria-lite} supports the following options:
 
 \begin{itemize}
-\item |conference|    Passed to \textsf{IEEEtran}; it suppresses page numbers.
+\item |bibtex|        Accepted and ignored; \textsf{iaria-lite} always loads
+                      \textsf{iaria} in \textsf{bibtex} mode. It is listed here
+                      only for symmetry with the \textsf{iaria} class.
+\item |conference|    Passed to \textsf{IEEEtran} (through \textsf{iaria}); it suppresses page numbers.
 \item |a4paper|       Passed to \textsf{IEEEtran}.
 \item |subfig|        Loads \textsf{subfig} with IARIA style settings.
 \item |subcaption|    Loads \textsf{subcaption} with IARIA style settings.
@@ -157,7 +170,8 @@ The class \texttt{iaria-lite} supports the following options:
 \item |onecolumn|     Accepted for compatibility and ignored.
 \end{itemize}
 
-All other options are passed to \textsf{IEEEtran}. Usually you must provide
+All other options are passed to \textsf{iaria}, which forwards them to
+\textsf{IEEEtran}. Usually you must provide
 the \textsf{IEEEtran} option \texttt{conference}, both for IARIA conferences
 and for IARIA journals: for IARIA the formatting rules are the same for
 conferences and journals, in contrast to IEEE, and its conference style is
@@ -222,43 +236,55 @@ remove it from the anonymous version. The example
 
 \section{Bibliography and citation style}
 
-The class deliberately sets up no bibliography stack. Add whatever you need
-in the preamble, for example
+The class deliberately sets up no bibliography stack. It loads \textsf{iaria}
+in \textsf{bibtex} mode, so \textsf{iaria} neither loads nor configures
+\textsf{biblatex} or \textsf{biber}. Add whatever you need in the preamble, for
+example
 
 \begin{verbatim}
   \bibliographystyle{IEEEtran}
   \bibliography{references}
 \end{verbatim}
 
-for BibTeX, or load \textsf{biblatex} with \textsf{biber} if you prefer that.
+for BibTeX, or load and configure \textsf{biblatex} with \textsf{biber}
+yourself. In \textsf{bibtex} mode \textsf{iaria} installs its biblatex-only
+command stubs at the beginning of the document and only when \textsf{biblatex}
+has not been loaded, so a document-supplied \textsf{biblatex} setup works
+unchanged. The \texttt{-biblatexbiber} examples demonstrate this.
+
 \emph{This class does not reproduce the IARIA citation style} (for instance,
 the exact form of compressed citations such as ``[7]-[9]''). If you need the
-IARIA citation style and can use pdf\LaTeX{} with \textsf{biblatex} and
-\textsf{biber}, use the sibling class \textsf{iaria}.
+IARIA citation style, use the sibling class \textsf{iaria} without the
+\texttt{bibtex} option.
 
 \section{Requirements}
 
-The class loads the following packages; they must be available in your
-installation.
+The wrapper requires the \textsf{iaria} package; install it from CTAN if it is
+not already present. Every other dependency is pulled in transitively by
+\textsf{iaria}:
 
 \begin{itemize}
 \item \textsf{IEEEtran}
-\item \textsf{caption}
-\item \textsf{etoolbox}
-\item \textsf{extdash}
-\item \textsf{floatrow}
-\item \textsf{flushend} (only with the |flushend| option)
-\item \textsf{graphicx}
-\item \textsf{hyperref}
-\item \textsf{orcidlink}
-\item \textsf{pbalance} (only with the |pbalance| option)
-\item \textsf{subcaption} (only with the |subcaption| option)
-\item \textsf{subfig} (only with the |subfig| option)
-\item \textsf{times}
-\item \textsf{url}
-\item \textsf{xcolor}
-\item \textsf{xpatch}
+\item \textsf{caption}, \textsf{floatrow}, \textsf{etoolbox}, \textsf{xpatch}
+\item \textsf{extdash}, \textsf{graphicx}, \textsf{xcolor}, \textsf{url}
+\item \textsf{hyperref}, \textsf{orcidlink}
+\item \textsf{iftex}, \textsf{silence}
+\item \textsf{tgtermes} and \textsf{newtxmath} (only with pdf\LaTeX)
+\item \textsf{fontspec} and \textsf{unicode-math} (only with Xe\LaTeX{} or Lua\LaTeX)
+\item \textsf{subfig} or \textsf{subcaption} (only with the corresponding option)
+\item \textsf{flushend} or \textsf{pbalance} (only with the corresponding option)
 \end{itemize}
+
+The inherited layout selects scalable, Times-compatible fonts on every
+supported engine. With pdf\LaTeX{} it loads \textsf{tgtermes} (TeX Gyre Termes)
+and \textsf{newtxmath}; with Xe\LaTeX{} and Lua\LaTeX{} it selects the OpenType
+families TeX Gyre Termes, TeX Gyre Heros, and TeX Gyre Cursor via
+\textsf{fontspec}, together with TeX Gyre Termes Math via
+\textsf{unicode-math}. No manual font setup is required.
+
+If your installation reports missing font maps for these families, refresh the
+font map database once (MiKTeX: \texttt{initexmf --mkmaps}; TeX~Live:
+\texttt{updmap-sys}).
 
 \section{License, maintenance, and feedback}
 

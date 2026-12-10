@@ -1,0 +1,182 @@
+\PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
+\PassOptionsToPackage{cmyk,table}{xcolor}
+
+% !TeX spellcheck = en-US
+% LTeX: language=en-US
+% !TeX encoding = utf8
+% !TeX program = xelatex
+% !BIB program = bibtex
+
+% BEWARE: iaria-lite.cls requires NO specific TeX stack.
+% The following settings are exemplary for a xelatex + bibtex stack.
+% Other stacks (pdflatex, lualatex) must adopt them by their own means.
+% XeLaTeX reads UTF-8 input natively, so neither inputenc nor fontenc is
+% needed. Consequently, there is also no \pdfoutput hint for arxiv.org,
+% because this example is not meant to be compiled with pdfTeX.
+% The class selects TeX Gyre Termes on every engine: the Type 1 variant via
+% tgtermes under pdfTeX and the OpenType variant via fontspec under XeLaTeX
+% and LuaLaTeX, with matching Times-compatible math fonts in both cases.
+
+\documentclass[conference,a4paper,flushend]{iaria-lite} % Optional: flushend or pbalance
+
+% en-US  = [english]/[american]/[USenglish] <DEFAULT>
+\usepackage[babel=true,english=american]{csquotes}
+\usepackage[english]{babel} % en-US
+
+% ======================================================================
+% EDIT THIS:
+
+% This example deliberately uses classic BibTeX (NOT biblatex/biber), because
+% iaria-lite supports all engines and standard bibliography processors.
+% The bibliography files are passed to \bibliography at the end of the body.
+
+\begin{filecontents}[overwrite]{embedded.bib}
+@electronic{ieee2015howto,
+  author = {Michael Shell},
+  title = {How to Use the {IEEEtran} {\\LaTeX} Class},
+  url = {http://mirrors.ctan.org/macros/latex/contrib/IEEEtran/IEEEtran_HOWTO.pdf},
+  year = {2015},
+  urldate = {2025-03-10}
+}
+@electronic{ieee2018formattingrules,
+  author = {{IEEE}},
+  title = {Conference Template and Formatting Specifications},
+  url = {https://www.ieee.org/content/dam/ieee-org/ieee/web/org/conferences/Conference-template-A4.doc},
+  year = {2018},
+  urldate={2025-03-10}
+}
+@electronic{iaria2014formattingrules,
+  author = {{IARIA}},
+  title = {Formatting Rules},
+  url = {http://www.iaria.org/formatting.doc},
+  year = {2014},
+  urldate={2025-03-10}
+}
+@electronic{iaria2009editorialrules,
+  _author = {Cosmin Dini},
+  author = {{IARIA}},
+  title = {Editorial Rules},
+  url = {https://www.iaria.org/editorialrules.html},
+  year = {2009},
+  urldate={2025-03-10}
+}
+@electronic{languagetool,
+  author = {{LanguageTooler GmbH}},
+  title  = {{LangueTool}},
+  url    = {https://languagetool.org/overleaf},
+  urldate={2025-03-10}
+}
+@electronic{overleaf,
+  author = {{Digital Science UK Limited}},
+  title  = {{Overleaf}},
+  url    = {https://www.overleaf.com},
+  urldate={2025-03-10}
+}
+@electronic{elsevier-imrad,
+  author = {Angel Borja},
+  title  = {11 steps to structuring a science paper editors will take seriously},
+  url    = {https://www.elsevier.com/connect/11-steps-to-structuring-a-science-paper-editors-will-take-seriously},
+  year   = 2011,
+  urldate={2025-03-10}
+}
+@electronic{wiki:techrep,
+  author = {{Wikipedia}},
+  title  = {Technical report},
+  url    = {https://en.wikipedia.org/wiki/Technical_report},
+  urldate={2025-03-10}
+}
+\end{filecontents}
+
+\usepackage{fontawesome} % i.a., \faWarning{}
+\usepackage{relsize}     % i.a., \textsmaller{...}
+\usepackage{lipsum}      % for blindtext
+\usepackage{xurl}        % allow URL breaks at any alphanumerical character
+
+% OPTIONAL: recommended settings to prevent some overfull and underfull hboxes
+\tolerance 1414
+\hbadness 1414
+\vbadness=\maxdimen
+\emergencystretch 1.5em
+
+\title{The {IMRaD} Example of an {IARIA}-lite Publication compiled with {XeLaTeX}}
+
+\author{
+    \IEEEauthorblockN{Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
+    \IEEEauthorblockA{%
+        Department of Electrical Engineering, Media, and Computer Science\\
+        Ostbayerische Technische Hochschule Amberg-Weiden\\
+        Amberg, Germany\\
+        % Diferring from IEEE ("Email"), IARIA requires "e-mail":
+        e-mail: \texttt{c.neumann@oth-aw.de}
+    }
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper demonstrates an example of a technical report in computer science or software engineering, based on the \texttt{iaria-lite} LaTeX class.
+The example is intended for beginners, e.\,g., undergraduate students.
+It contains a basic outline template and usually fills it with dummy text, but some sections are describing the intent of the outline template and its sections.
+Graphic exclamation marks highlight important remarks.
+\end{abstract}
+
+% A list of IEEE Computer Society appoved keywords can be obtained at
+% http://www.computer.org/mc/keywords/keywords.htm
+\begin{IEEEkeywords}
+template; lorem ipsum.
+\end{IEEEkeywords}
+
+\{\,\faWarning{} The abstract does neither mention a thesis in which context a technical report is written nor an institution or any other organizational aspects.
+It is a summary of the content of the technical report, thus, usually the objectives and architecture of a piece of software.
+Do NOT remove the abstract, this section is mandatory.
+Do NOT use special characters, symbols, or math in your title or abstract.
+Do NOT use references in the abstract, avoid abbreviations or acronyms.
+The abstract must look as one paragraph only.
+Ideally, end the abstract with one sentence stressing out the main output of the paper.\}
+
+\section{Introduction}
+
+The iaria-lite formatting is adopted both from \textsmaller{IEEE} \cite{ieee2018formattingrules} and \textsmaller{IARIA} \cite{iaria2014formattingrules} styles.
+The iaria-lite \LaTeX\ class is based on \textsmaller{IEEE}tran class \cite{ieee2015howto}.
+In addition, be aware of the \faWarning{} \textsmaller{IARIA} editorial rules \cite{iaria2009editorialrules} that provide a compact, online-available, and beginner-friendly set of further advices.
+
+\{\faWarning{} For beginners:
+Familiarize yourself with IMRaD \cite{elsevier-imrad}, the predominant structure for organizing research articles.
+Additionally, ensure you have a solid understanding of technical reports as a form of scientific literature,
+at minimum, as outlined on Wikipedia \cite{wiki:techrep}.
+Be cautious not to adopt an oversimplified interpretation of the TechRep term.\}
+
+It is recommended to use a grammar tool, e.\,g., the LanguageTool \cite{languagetool} browser plugin in combination with Overleaf \cite{overleaf}.
+%
+The \texttt{iaria-lite.cls} is a thin wrapper around \texttt{iaria} and leaves the bibliography processor to the document;
+the shipped examples use classic BibTeX with \texttt{IEEEtran.bst}.
+This particular example is compiled with XeLaTeX (see the \texttt{iaria-lite-example-luatex} project for the LuaLaTeX stack);
+hence, it loads neither \texttt{inputenc} nor \texttt{fontenc}, and it does not set the \verb|\pdfoutput| primitive.
+
+\lipsum[22]
+
+\{\faWarning{} Recommendation: Introduction must end with a paragraph describing the structure of the paper!\}
+The remainder of the paper is organized as follows: In Section~II, …
+
+\section{Methods \textbar{} Related Work}
+\lipsum[23]
+
+\section{Results}
+\lipsum[24]
+
+\section{Discussion \textbar{} Evalution}
+\lipsum[25]
+
+\section{Conclusion}
+\{\faWarning{} Recommendation: Last section must be a conclusion and might also provide an outlook on future work.\}
+\lipsum[26]
+
+\{\,\faWarning{} For beginners: you must NOT leave the bibliography blank. Add appropriate references to your related work.\}\\
+\{\,\faWarning{} Recommendation: bibliographic \textsmaller{@ONLINE} entries should have an \texttt{urldate} property as access date.\}
+% ======== References =========
+\bibliographystyle{IEEEtran}
+\bibliography{embedded,cpn_all_all}
+
+\end{document}

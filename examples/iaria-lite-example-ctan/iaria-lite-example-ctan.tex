@@ -2,7 +2,7 @@
 \documentclass[conference,pbalance]{iaria-lite} % Optional: flushend or pbalance
 \pdfoutput=1 % pdflatex hint for arxiv.org (within first 5 lines)
 
-% BEWARE: iaria-lice.cls requires NO specific TeX stack!
+% BEWARE: iaria-lite.cls requires NO specific TeX stack!
 % However, the following additionally necessary settings
 % (i.e, inputenc/fontenc and bibliography)
 % are exemplary configured based on the following stack.
@@ -197,9 +197,9 @@
 \maketitle
 
 \begin{abstract}
-This paper demonstrates an example of a paper, based on the \texttt{iaria-lite} LaTeX class.
-The \texttt{iaria-lite} class is compatible with all LaTeX distributions, in contrast to \texttt{iaria} class. To achieve this compatibility, the lite variant dispenses with implementing the \textsmaller{IARIA} specifications for citation style.
-However, this example paper includes the necessary citation style adoptions for a pdflatex/biblatex/biber technology stack in its source code, you need to adopt them for any other LaTeX distributions.
+This paper demonstrates an example of a paper based on the \texttt{iaria-lite} LaTeX class.
+The \texttt{iaria-lite} class is a thin wrapper around \texttt{iaria}: it loads \texttt{iaria} in its bibliography-neutral \texttt{bibtex} mode and inherits the complete IARIA layout, so both packages always produce the same page layout.
+This example nevertheless loads and configures \textsf{biblatex} with \textsf{biber} in its source code to demonstrate one possible bibliography stack; adopt the setup for any other workflow you prefer.
 The example is intended for beginners, e.\,g., undergraduate students.
 It contains a basic outline template and usually fills it with dummy text.
 Graphic exclamation marks highlight important remarks.

@@ -1,0 +1,271 @@
+\ifdefined\pdfoutput\pdfoutput=1\fi % pdflatex hint for arxiv.org (within first 5 lines)
+\PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
+\PassOptionsToPackage{cmyk,table}{xcolor}
+
+% !TeX spellcheck = en-US
+% LTeX: language=en-US
+% !TeX encoding = utf8
+% !TeX program = xelatex (or lualatex; pdflatex is also supported)
+% !BIB program = biber
+
+% BEWARE: iaria-lite.cls requires NO specific TeX stack.
+% The following settings are exemplary for a pdflatex + biblatex/biber stack.
+% Other stacks (xelatex, lualatex) must adopt them by their own means.
+% Encoding packages are loaded before \documentclass so that packages loaded
+% by the class (for example csquotes) see the correct input encoding.
+\RequirePackage{iftex}
+\ifPDFTeX
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage[T1]{fontenc}
+\fi
+
+\documentclass[conference,a4paper,flushend]{iaria-lite} % Optional: flushend or pbalance
+
+% en-US  = [english]/[american]/[USenglish] <DEFAULT>
+\usepackage[babel=true,english=american]{csquotes}
+\usepackage[english]{babel} % en-US
+
+% This example deliberately uses biblatex with the biber backend (NOT classic
+% BibTeX). The bibliography resources are registered with \addbibresource and
+% printed with \printbibliography at the end of the body. The biblatex options
+% mirror the ones predefined by the full-featured iaria class.
+\usepackage[
+  style=ieee,
+  citestyle=ieee-comp, % by default, activate cite compression
+  backend=biber
+]{biblatex}
+% TODO: numeric-comp results in "[7-9]" and ieee-comp in "[7]-[9]". IARIA requires IEEE-style cite compression, i.e., ieee-comp!
+% However, ieee-comp is relatively new! From the perspective of Overleaf, it is only available with Overlead TeXlive 2025 as compiler setting. If you need a lower texlive version, for whichever reason, downgrade to numeric-comp, and usually you will still get it accepted (but then, also use \multiciterangedelim, below)
+
+% Diferring from IEEE, IARIA requires
+%   in bibliography: 6+ authors as first author et al.
+%   in \citeauthor: any case of et al. with just first author et al.
+% as preamble options of biblatex that may be given after load-time:
+\ExecuteBibliographyOptions{
+  defernumbers=true,
+  hyperref,
+  maxnames=5,
+  minnames=1,
+  maxcitenames=2,
+  mincitenames=1,
+  %%% IARIA requires format for "Accessed: " dates in YYYY-MM-DD
+  %urldate=iso8601, % DEPRECATED, use iso
+  urldate=iso, % iso requires also seconds=true
+  seconds=true
+}
+
+% Due to applied option defernumbers=true:
+% Prevent citations in the references are being numbered as '0' in ArXiv
+% https://tex.stackexchange.com/questions/463556
+% /all-the-citations-in-the-references-are-being-numbered-as-0-in-arxiv-while-upl
+\makeatletter
+\let\blx@rerun@biber\relax
+\makeatother
+
+% When using multiple citation keys in the same \cite command,
+% change IEEEtran "[1], [5], [7]" to IARIA-required "[1][5][7]":
+%\renewcommand*{\multicitedelim}{][} % for numeric-comp
+\renewcommand*{\multicitedelim}{}    % for ieee-comp
+%\renewcommand*{\multiciterangedelim}{]--[} % only required for numeric-comp, not for ieee-comp
+
+\renewcommand*{\bibfont}{\small}
+
+% Zotero generates wrong language fields with wrong "en"
+% instead of correct "english" option, thus, despite
+% default biblatex clearlang, the "en" will incorrectly
+% be printed out, even in english papers.
+% Make "en" equivalent to "english" and/or its derivatives:
+\DeclareRedundantLanguages{en}{english,american,british,
+  canadian,australian,newzealand,USenglish,UKenglish}
+
+% Diferring from IEEE, IARIA requires, for ONLINE entries,
+% no point but a comma between author and title:
+% For style=ieee
+\DeclareBibliographyDriver{online}{%
+  \usebibmacro{bibindex}%
+  \usebibmacro{begentry}%
+  \usebibmacro{author/editor+others/translator+others}
+  \setunit{\labelnamepunct}\newblock
+  \usebibmacro{title}%
+  \newunit
+  \printlist{language}%
+  \newunit\newblock
+  \usebibmacro{byauthor}%
+  \newunit\newblock
+  \usebibmacro{byeditor+others}%
+  \newunit\newblock
+  \printfield{version}%
+  \newunit
+  \printfield{note}%
+  \newunit\newblock
+  \printlist{organization}
+  \newunit\newblock
+  \usebibmacro{date}%
+  \newunit\newblock
+  \iftoggle{bbx:eprint}
+  {\usebibmacro{eprint}}
+  {}%
+  \newunit\newblock
+  \usebibmacro{url+urldate}%
+  \newunit\newblock
+  \usebibmacro{addendum+pubstate}%
+  \setunit{\bibpagerefpunct}\newblock
+  \usebibmacro{pageref}%
+  \usebibmacro{finentry}}
+
+\addbibresource{embedded.bib}    % its content is declared below, embedded within this tex-file
+\addbibresource{cpn_all_all.bib} % includes all previous CyberLytics@OTH-AW technical reports
+
+% ======================================================================
+% EDIT THIS:
+
+\begin{filecontents}[overwrite]{embedded.bib}
+@online{ieee2015howto,
+	author = {Michael Shell},
+	title = {How to Use the {IEEEtran} \LaTeX\ Class},
+	url = {http://mirrors.ctan.org/macros/latex/contrib/IEEEtran/IEEEtran_HOWTO.pdf},
+	year = {2015},
+	urldate = {2025-03-10}
+}
+@online{ieee2018formattingrules,
+	author = {{IEEE}},
+	title = {Conference Template and Formatting Specifications},
+	url = {https://www.ieee.org/content/dam/ieee-org/ieee/web/org/conferences/Conference-template-A4.doc},
+	year = {2018},
+	urldate={2025-03-10}
+}
+@online{iaria2014formattingrules,
+	author = {{IARIA}},
+	title = {Formatting Rules},
+	url = {http://www.iaria.org/formatting.doc},
+	year = {2014},
+	urldate={2025-03-10}
+}
+@online{iaria2009editorialrules,
+	_author = {Cosmin Dini},
+	author = {{IARIA}},
+	title = {Editorial Rules},
+	url = {https://www.iaria.org/editorialrules.html},
+	year = {2009},
+	urldate={2025-03-10}
+}
+@online{languagetool,
+	author = {{LanguageTooler GmbH}},
+	title  = {{LangueTool}},
+	url    = {https://languagetool.org/overleaf},
+	urldate={2025-03-10}
+}
+@online{overleaf,
+	author = {{Digital Science UK Limited}},
+	title  = {{Overleaf}},
+	url    = {https://www.overleaf.com},
+	urldate={2025-03-10}
+}
+@online{elsevier-imrad,
+	author = {Angel Borja},
+	title  = {11 steps to structuring a science paper editors will take seriously},
+	url    = {https://www.elsevier.com/connect/11-steps-to-structuring-a-science-paper-editors-will-take-seriously},
+	year   = 2011,
+	urldate={2025-03-10}
+}
+@online{wiki:techrep,
+	author = {{Wikipedia}},
+	title  = {Technical report},
+	url    = {https://en.wikipedia.org/wiki/Technical_report},
+	urldate={2025-03-10}
+}
+\end{filecontents}
+
+\usepackage{fontawesome} % i.a., \faWarning{}
+\usepackage{relsize}     % i.a., \textsmaller{...}
+\usepackage{lipsum}      % for blindtext
+\usepackage{xurl}        % allow URL breaks at any alphanumerical character
+
+% OPTIONAL: recommended settings to prevent some overfull and underfull hboxes
+\tolerance 1414
+\hbadness 1414
+\vbadness=\maxdimen
+\emergencystretch 1.5em
+
+\title{The {IMRaD} Example of an {IARIA}-lite Publication}
+
+\author{
+    \IEEEauthorblockN{Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
+    \IEEEauthorblockA{%
+        Department of Electrical Engineering, Media, and Computer Science\\
+        Ostbayerische Technische Hochschule Amberg-Weiden\\
+        Amberg, Germany\\
+        % Diferring from IEEE ("Email"), IARIA requires "e-mail":
+        e-mail: \texttt{c.neumann@oth-aw.de}
+    }
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper demonstrates an example of a technical report in computer science or software engineering, based on the \texttt{iaria-lite} LaTeX class.
+The example is intended for beginners, e.\,g., undergraduate students.
+It contains a basic outline template and usually fills it with dummy text, but some sections are describing the intent of the outline template and its sections.
+Graphic exclamation marks highlight important remarks.
+\end{abstract}
+
+% A list of IEEE Computer Society appoved keywords can be obtained at
+% http://www.computer.org/mc/keywords/keywords.htm
+\begin{IEEEkeywords}
+template; lorem ipsum.
+\end{IEEEkeywords}
+
+\{\,\faWarning{} The abstract does neither mention a thesis in which context a technical report is written nor an institution or any other organizational aspects.
+It is a summary of the content of the technical report, thus, usually the objectives and architecture of a piece of software.
+Do NOT remove the abstract, this section is mandatory.
+Do NOT use special characters, symbols, or math in your title or abstract.
+Do NOT use references in the abstract, avoid abbreviations or acronyms.
+The abstract must look as one paragraph only.
+Ideally, end the abstract with one sentence stressing out the main output of the paper.\}
+
+\section{Introduction}
+
+The iaria-lite formatting is adopted both from \textsmaller{IEEE} \cite{ieee2018formattingrules} and \textsmaller{IARIA} \cite{iaria2014formattingrules} styles.
+The iaria-lite \LaTeX\ class is based on \textsmaller{IEEE}tran class \cite{ieee2015howto}.
+In addition, be aware of the \faWarning{} \textsmaller{IARIA} editorial rules \cite{iaria2009editorialrules} that provide a compact, online-available, and beginner-friendly set of further advices.
+
+\{\faWarning{} For beginners:
+Familiarize yourself with IMRaD \cite{elsevier-imrad}, the predominant structure for organizing research articles.
+Additionally, ensure you have a solid understanding of technical reports as a form of scientific literature,
+at minimum, as outlined on Wikipedia \cite{wiki:techrep}.
+Be cautious not to adopt an oversimplified interpretation of the TechRep term.\}
+
+It is recommended to use a grammar tool, e.\,g., the LanguageTool \cite{languagetool} browser plugin in combination with Overleaf \cite{overleaf}.
+%
+The \texttt{iaria-lite.cls} is a thin wrapper around \texttt{iaria} and leaves the bibliography processor to the document;
+this particular example uses \texttt{biblatex} with the \texttt{biber} backend.
+
+\lipsum[22]
+
+\{\faWarning{} Recommendation: Introduction must end with a paragraph describing the structure of the paper!\}
+The remainder of the paper is organized as follows: In Section~II, …
+
+\section{Methods \textbar{} Related Work}
+\lipsum[23]
+
+\section{Results}
+\lipsum[24]
+
+\section{Discussion \textbar{} Evalution}
+\lipsum[25]
+
+\section{Conclusion}
+\{\faWarning{} Recommendation: Last section must be a conclusion and might also provide an outlook on future work.\}
+\lipsum[26]
+
+\{\,\faWarning{} For beginners: you must NOT leave the bibliography blank. Add appropriate references to your related work.\}\\
+\{\,\faWarning{} Recommendation: bibliographic \textsmaller{@ONLINE} entries should have an \texttt{urldate} property as access date.\}
+% ======== References =========
+\begingroup
+\sloppy
+\printbibliography
+\endgroup
+
+\end{document}

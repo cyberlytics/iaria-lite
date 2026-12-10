@@ -6,12 +6,14 @@ This repository hosts the source code for the [CTAN](https://ctan.org/) package 
 
 This package provides a convenient environment for writing IARIA (International Academy, Research, and Industry Association) scholary publications.
 
-It does not implement the specifications for the IARIA citation style, for which you have to use the iaria class.
+`iaria-lite` is a thin wrapper around the `iaria` class: it loads `iaria` in its bibliography-neutral `bibtex` mode and inherits the complete IARIA layout from it. It therefore requires the [IARIA](https://ctan.org/pkg/iaria) package (version 0.13.0 or later) to be installed. The wrapper itself contains no layout or formatting code, so both packages always produce the same page layout.
+
+It does not implement the specifications for the IARIA citation style, for which you have to use the `iaria` class without the `bibtex` option. The shipped `-biblatexbiber` examples nevertheless show how to load and configure biblatex/biber in the document itself, with the options of the full IARIA class.
 
 The class option `double-blind` (aliases: `doubleblind`, `anonymous`) produces an anonymous review version and provides `\anonymize` for inline redaction.
 
 
-DISCLAIMER: If your are using biblatex/biber, it is recommended to use [CTAN](https://ctan.org/) package [IARIA](https://ctan.org/pkg/iaria).
+DISCLAIMER: If you need the full IARIA citation style, use [CTAN](https://ctan.org/) package [IARIA](https://ctan.org/pkg/iaria) directly without the `bibtex` option. The lite package ships biblatex/biber examples only to demonstrate that a document may load its own bibliography stack; the wrapper does not guarantee IARIA-conforming reference lists.
 
 If you just want to extend you LaTeX installation please download the [iaria-lite package from CTAN](https://ctan.org/pkg/iaria-lite) and follow the installation instructions.
 
@@ -50,7 +52,7 @@ $ make clean
 * `dependencies/` contains third party tools that are needed for compilation
 * `doc/iaria-lite.tex` The user documentation of the iaria-lite class
 * `patch/` Files needed for patching generated artifacts
-* `src/iaria-lite.cls` The LaTeX class of the package
+* `src/iaria-lite.cls` The LaTeX class of the package (a thin wrapper around `iaria`)
 * `static` All files that will be added unchanged to the CTAN package like `README` and template sources
 
 ## Build artifacts

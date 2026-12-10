@@ -4,8 +4,8 @@
 | :--- | :--- |
 | Document | `ARCHITECTURE.md` |
 | Project | `IARIA_template/iaria-lite` |
-| Status | Initial baseline |
-| Last updated | 2026-12-08 |
+| Status | Wrapper architecture |
+| Last updated | 2026-12-10 |
 | Companion document | [REQUIREMENTS.md](REQUIREMENTS.md) |
 
 > This document describes the **solution space**: how the package is built and why.
@@ -13,7 +13,29 @@
 
 ## 1. System context
 
-`iaria-lite` is the portable subset of the IARIA layout layer. It inherits from `IEEEtran`, applies the IARIA typographic deviations, offers the same optional subfigure and balancing features, and deliberately omits every dependency that would pin an engine or a bibliography workflow.
+`iaria-lite` is a **thin wrapper around the `iaria` class**. It contains no layout,
+font, option, or bibliography code of its own. Every call to
+`\documentclass{iaria-lite}` loads `iaria` in its `bibtex` mode:
+
+```latex
+\ProvidesClass{iaria-lite}[...]
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{iaria}}
+\DeclareOption{bibtex}{}
+\ProcessOptions\relax
+\LoadClass[bibtex]{iaria}
+```
+
+The wrapper exists for two reasons:
+
+1. **Compatibility.** Existing `iaria-lite` documents keep their class name and
+   their bibliography-neutral behaviour.
+2. **Single source of truth.** The IARIA layout is implemented exactly once, in
+   `iaria`. A layout fix reaches both packages without a manual copy step.
+
+`bibtex` mode is what makes the wrapper bibliography-neutral: `iaria` then loads
+neither `biblatex` nor `biber` and installs only guarded fallback stubs for the
+biblatex-only commands. A document may still load and configure `biblatex`
+itself; the stubs disappear via `\@ifpackageloaded{biblatex}`.
 
 ```text
                          +-----------------------------------+
@@ -22,18 +44,18 @@
                                            | constrains
                                            v
   Author  ----- writes ----->  +-------------------------+  ---- compiles ---->  PDF
-                               | iaria-lite class        |
-                               | + examples + docs       |
-                               +-----+-------------+-----+
-                                     |             |
-                        builds on    |             |  packaged as
-                                     v             v
-                              +-------------+  +-----------+
-                              |  IEEEtran   |  |   CTAN    |
-                              +-------------+  +-----------+
+                               | iaria-lite.cls (wrapper) |                       |
+                               | + examples + docs       |                       |
+                               +------------+------------+                       |
+                                            | \LoadClass[bibtex]                  |
+                                            v                                     |
+                               +-------------------------+                        |
+                               | iaria.cls (full class)  |---- builds on ----> IEEEtran
+                               +-------------------------+
 
-  Engine:        author's choice (pdfTeX, XeTeX, LuaTeX)
-  Bibliography:  author's choice (any workflow; the class is agnostic)
+  Engine:        author's choice (pdfTeX, XeTeX, LuaTeX), inherited from iaria
+  Bibliography:  author's choice; the wrapper forces iaria's `bibtex` mode and
+                 leaves the bibliography stack to the document
 ```
 
 ### External actors and systems
@@ -42,21 +64,22 @@
 | :--- | :--- |
 | Author | Provides manuscript source, engine choice, and bibliography workflow. |
 | IARIA | Publishes the authoritative formatting and editorial rules. |
-| IEEEtran | Supplies the base class, author block, and IEEE layout defaults. |
+| `iaria` package | Supplies the complete IARIA layout, fonts, options, and anonymous-review layer. |
+| IEEEtran | Supplies the base class via `iaria`. |
 | TeX distribution | Supplies the selected engine, fonts, and third-party packages. |
-| Author's bibliography processor | External to the class; never configured or required by it. |
-| CTAN | Distributes the packaged archive. |
+| Author's bibliography processor | External to both classes; selected by the document. |
+| CTAN | Distributes the `iaria-lite` archive; the `iaria` dependency is resolved from the installed `iaria` package. |
 
 ## 2. Repository layout
 
 ```text
 iaria-lite/
-├── src/iaria-lite.cls                    # the class (single source of truth)
+├── src/iaria-lite.cls                    # the wrapper (single source of truth)
 ├── doc/iaria-lite.tex                    # user documentation source (ltxdoc)
 ├── static/                               # copied verbatim into the CTAN archive
 │   ├── README
 │   ├── docstrip.cfg
-│   └── iaria-lite-example-ctan.zip       # shipped example bundle
+│   └── iaria-lite-example-ctan.zip       # shipped example bundle (no *.cls)
 ├── patch/msg.txt                         # appended to the generated .ins file
 ├── dependencies/makedtx-1_2.zip          # build tool, vendored
 ├── examples/                             # development and acceptance examples
@@ -68,132 +91,128 @@ iaria-lite/
 
 | Path | Responsibility |
 | :--- | :--- |
-| `src/iaria-lite.cls` | Class implementation: option handling, base class, layout overrides, optional features. No bibliography configuration. |
+| `src/iaria-lite.cls` | Wrapper: option forwarding, `bibtex` swallow, `\LoadClass[bibtex]{iaria}`. No formatting code. |
 | `doc/iaria-lite.tex` | Human documentation in `ltxdoc` form; converted to `.dtx` by the build. |
 | `static/` | Files that must appear unchanged in the CTAN archive. |
 | `patch/msg.txt` | Post-processing message inserted into the generated installation file. |
 | `dependencies/` | Vendored `makedtx`. |
-| `examples/` | Executable specification of supported usage; each directory carries a copy of the class. |
+| `examples/` | Executable specification of supported usage; each directory carries `iaria-lite.cls` and `iaria.cls`. |
 | `Makefile` | Canonical build interface. |
 | `_cpn_*.cmd` | Windows convenience wrappers. |
 
 ## 3. Components
 
-### 3.1 Class component (`src/iaria-lite.cls`)
+### 3.1 Wrapper component (`src/iaria-lite.cls`)
 
 | Block | Responsibility |
 | :--- | :--- |
-| Option markers | Global counters record `subfig`, `subcaption`, `pbalance`, `flushend`, `double-blind`. |
-| Option declarations | Declares package-specific options, ignores `onecolumn`, forwards unknown options to `IEEEtran`. |
-| Base class | Loads `IEEEtran`; the author supplies the required `conference` option. |
-| Fonts | Times-like text font. No input-encoding declaration and no forced output encoding. |
-| Graphics and links | `graphicx`, `xcolor`, `url`, `orcidlink`, `hyperref` with hidden links and Unicode. |
-| IEEE deviations | Title size, keyword label and separator, keyword italics, figure-reference wording, author-block sizing, caption separator patch. |
-| Captions and floats | `caption` + `floatrow` configuration for table captions above and figure captions below. |
-| Optional features | Conditionally loads `subfig` or `subcaption`, and `pbalance` or `flushend`. |
-| Anonymous review | Replaces the author block, suppresses thanks and running headers, strips PDF metadata, and defines `\anonymize`. |
-| Final utilities | `extdash` for breakable hyphenated words. |
+| Identity | `\NeedsTeXFormat`, `\ProvidesClass{iaria-lite}[<date> ...]`. |
+| Option forwarding | `\DeclareOption*{\PassOptionsToClass{\CurrentOption}{iaria}}` forwards everything, including IEEEtran options such as `conference`. |
+| Mode pinning | `\DeclareOption{bibtex}{}` swallows the option so it is not processed twice. |
+| Class load | `\LoadClass[bibtex]{iaria}` — the only functional line. |
 
-There is **no** bibliography block. This is the defining architectural difference from `iaria`.
+There is **no** layout, font, caption, subfigure, balancing, or anonymous-review
+code in this package. Those concerns live exclusively in `iaria`.
 
-### 3.2 Deliberate omissions
+### 3.2 Inherited layout (from `iaria`)
 
-| Omitted concern | Why |
-| :--- | :--- |
-| Input encoding declaration | Would force pdfTeX-style source handling and break the portability contract. |
-| Forced output encoding | Same reason. |
-| Bibliography package | Would force a processor and a citation model. |
-| Bibliography configuration | Would implement a citation style the package explicitly does not claim. |
+All of the following are inherited, not reimplemented:
 
-These omissions are requirements, not accidents. See REQUIREMENTS FR-04, FR-05, C-02, and C-03.
+- IEEEtran base class and IARIA typographic deviations.
+- Engine-dependent font selection (`iftex` branch).
+- Caption and float configuration.
+- Optional subfigure (`subfig` / `subcaption`) and balancing (`pbalance` / `flushend`) support.
+- Anonymous-review support (`double-blind` and aliases, `\anonymize`).
+- The guarded bibliography stubs for `bibtex` mode.
 
 ### 3.3 Documentation component (`doc/iaria-lite.tex`)
 
-Authored as `ltxdoc`, converted into `iaria-lite.dtx` by `makedtx`, and typeset to `iaria-lite.pdf`.
+Authored as `ltxdoc`, converted into `iaria-lite.dtx` by `makedtx`, and typeset to
+`iaria-lite.pdf`. It documents the wrapper contract, the `iaria` dependency, and
+the three supported bibliography scenarios (classic BibTeX, natbib, and
+document-loaded biblatex).
 
 ### 3.4 Examples component (`examples/`)
 
 | Example | Purpose |
 | :--- | :--- |
-| `iaria-lite-example-ctan` | Submission-like example shipped to CTAN. |
-| `iaria-lite-example-doubleblind` | Demonstrates anonymous review with the `double-blind` option. |
-| `iaria-lite-example-imrad` | Fast acceptance check for the common IMRAD structure using classic BibTeX. |
-| `iaria-lite-example-formatting` | Exercises formatting features and the balancing option. |
+| `iaria-lite-example-ctan` | Submission-like example shipped to CTAN; loads biblatex itself. |
+| `iaria-lite-example-doubleblind` | Anonymous review with the `double-blind` option. |
+| `iaria-lite-example-formatting` | Formatting features and the balancing option. |
+| `iaria-lite-example-pdftex-imrad-bibtex` | pdfLaTeX + classic BibTeX. |
+| `iaria-lite-example-xetex-imrad-bibtex` | XeLaTeX + BibTeX. |
+| `iaria-lite-example-luatex-imrad-bibtex` | LuaLaTeX + BibTeX. |
+| `iaria-lite-example-pdftex-imrad-biblatexbiber` | pdfLaTeX + document-loaded biblatex/biber. |
+| `iaria-lite-example-xetex-imrad-biblatexbiber` | XeLaTeX + document-loaded biblatex/biber. |
+| `iaria-lite-example-luatex-imrad-biblatexbiber` | LuaLaTeX + document-loaded biblatex/biber. |
 
-Each example carries its own copy of `iaria-lite.cls`. The canonical class lives in `src/`; examples are synchronized with `src/_cpn_copyIntoExamplesFolder_cls.cmd` (or the equivalent wrapper at the project root). Never edit an example copy as the source of truth.
+Each example carries **both** `iaria-lite.cls` and `iaria.cls`, so it compiles
+standalone without a pre-installed package. The canonical classes live in
+`src/`; examples are synchronized with
+`src/_cpn_copyIntoExamplesFolder_cls.cmd`, which copies both files.
 
-> Note: the workspace-level `AGENTS.md` names `examples/iaria-lite-example-imrad/` as a fast acceptance target. That directory now exists and is verified under all three engines.
+The `-biblatexbiber` projects prove the neutrality contract: they load and
+configure `biblatex` in the document on top of the wrapper's `bibtex` mode.
 
 ### 3.5 Packaging component
 
-`Makefile`, `static/`, `patch/`, and `dependencies/` together turn source into a CTAN archive.
+`Makefile`, `static/`, `patch/`, and `dependencies/` together turn source into a
+CTAN archive.
+
+The **archive intentionally contains only `iaria-lite.cls`**, not `iaria.cls`.
+Bundling `iaria.cls` would ship a second copy of a file owned by the `iaria`
+package and cause a file conflict in TeX Live. The `iaria` dependency is declared
+in the documentation and resolved by the installed `iaria` package.
 
 ## 4. Dependency inventory
 
 | Layer | Package | Role |
 | :--- | :--- | :--- |
-| Base class | `IEEEtran` | Layout, author block, IEEE defaults, option plumbing. |
-| Typography | `times` | Times-like text font required by the IARIA look. |
-| Graphics | `graphicx` | Figure inclusion. |
-| Colour | `xcolor` | Colour support. |
-| Links | `url` | URL typesetting. |
-| Links | `hyperref` | PDF links and metadata. |
-| Identity | `orcidlink` | ORCID icons in author metadata. |
-| Patching | `xpatch` | Patch IEEEtran's keyword separator. |
-| Patching | `etoolbox` | Patch the caption separator (loaded via `\usepackage` inside the class; `\RequirePackage` would be stylistically preferable). |
-| Captions | `caption` | Caption look and feel. |
-| Floats | `floatrow` | Caption placement (table above, figure below). |
-| Optional | `subfig` | Subfigure authoring style A. |
-| Optional | `subcaption` | Subfigure authoring style B. |
-| Optional | `pbalance` | Column balancing; not compatible with the arXiv automated process. |
-| Optional | `flushend` | Column balancing; arXiv-compatible, but conflicts with `lineno`. |
-| Hyphenation | `extdash` | Breakable dashes via `\-/`. |
+| Required class | `iaria` (≥ 0.13.0) | Provides the complete layout; loaded in `bibtex` mode. |
+| Base class (transitive) | `IEEEtran` | Supplied through `iaria`. |
+| Typography (transitive) | `tgtermes`, `newtxmath` (pdfTeX); `fontspec`, `unicode-math` (XeTeX/LuaTeX) | Supplied through `iaria`. |
+| Captions/floats (transitive) | `caption`, `floatrow`, `etoolbox`, `xpatch` | Supplied through `iaria`. |
+| Links/graphics (transitive) | `graphicx`, `xcolor`, `url`, `hyperref`, `orcidlink` | Supplied through `iaria`. |
+| Optional (transitive) | `subfig`, `subcaption`, `pbalance`, `flushend`, `extdash`, `silence`, `iftex` | Supplied through `iaria`. |
 
-### 4.1 Explicitly absent
+The wrapper itself imports nothing beyond `iaria`.
 
-The following must not appear as dependencies of the class:
+### 4.1 Explicitly absent from the wrapper
 
-| Forbidden dependency | Reason |
+| Forbidden content | Reason |
 | :--- | :--- |
-| `inputenc` | Pins the document to a pdfTeX-style input encoding. |
-| `fontenc` (forced) | Pins output encoding and can conflict with fontspec-based engines. |
-| `biblatex` | Pins a bibliography processor and a citation model. |
-| `biber` | Same reason. |
-| `natbib` / `bibtex` (loaded by the class) | Would still be a forced citation model. Authors may use them; the class must not. |
-
-Enforcement is by review plus the search command in section 10.
+| Layout / font / caption code | Duplicates `iaria` and breaks the single-source rule. |
+| `inputenc` / `fontenc` | Would pin an engine and contradict the inherited `iftex` design. |
+| `biblatex` / `biber` / `natbib` loading | The wrapper must stay bibliography-neutral. |
+| `iaria.cls` in the CTAN archive | Duplicate file ownership; CTAN/TeX Live conflict. |
 
 ## 5. Interfaces
 
 ### 5.1 Class options
 
+The wrapper defines exactly one option of its own and forwards everything else.
+
 | Option | Effect |
 | :--- | :--- |
-| `conference` | Passed to `IEEEtran`; required by IARIA and by the examples. Suppresses page numbers. |
-| `a4paper` | Passed to `IEEEtran`. |
-| `subfig` | Loads `subfig` with `caption=false,font=footnotesize`; use `\subfloat`. |
-| `subcaption` | Loads `subcaption`; subfigure labels become parenthesised and footnotesize; use `\subfigure`. |
-| `pbalance` | Loads `pbalance`; incompatible with the arXiv automated process. |
-| `flushend` | Loads `flushend`; arXiv-compatible but conflicts with `lineno`. |
-| `double-blind`, `doubleblind`, `anonymous` | Replace the author block, suppress thanks and running headers, strip PDF metadata, and define `\anonymize`. |
-| `onecolumn` | Ignored with `\OptionNotUsed`. |
-| anything else | Forwarded to `IEEEtran` via `\PassOptionsToClass`. |
+| `bibtex` | Accepted and swallowed; `bibtex` mode is already forced by `\LoadClass`. |
+| anything else | Forwarded to `iaria` via `\PassOptionsToClass`; `iaria` forwards IEEEtran options onward. |
+
+Because `iaria` receives every option, the `iaria` options (`conference`,
+`a4paper`, `subfig`, `subcaption`, `pbalance`, `flushend`, `double-blind`, and the
+aliases) remain available unchanged. See the `iaria` documentation for their
+effects.
 
 ### 5.2 Author-facing commands
 
-| Command | Interface |
-| :--- | :--- |
-| `\title{...}` | Redefined to apply the IARIA title size and weight. |
-| `\author{...}` | IEEEtran author block; use `\IEEEauthorblockN` and `\IEEEauthorblockA` inside. |
-| `\IEEEauthorblockN{...}` | Author names; redefined to `\large`. |
-| `\IEEEauthorblockA{...}` | Affiliation block; IEEEtran semantics. |
-| `\IEEEkeywords{...}` | Keyword block; label and typography adjusted by the class. |
-| `\orcidlink{...}` | ORCID icon; provided by `orcidlink`. |
-| Author's citation commands | Defined entirely outside the class. |
+All author-facing commands are inherited from `iaria`: `\title`, `\author`,
+`\IEEEauthorblockN`, `\IEEEauthorblockA`, `\IEEEkeywords`, `\orcidlink`,
+`\anonymize`, `\ifdoubleblind`. Citation commands are defined entirely by the
+document's own bibliography stack.
 
 ### 5.3 Private interface
 
-Option markers are internal counters (`iaria@*tracker`) and may change without notice.
+The wrapper has no private interface. Internal `iaria@*` markers belong to
+`iaria` and may change without notice.
 
 ## 6. Build and release pipeline
 
@@ -201,12 +220,12 @@ Option markers are internal counters (`iaria@*tracker`) and may change without n
 src/iaria-lite.cls ─┐
 doc/iaria-lite.tex ─┼─> makedtx ─> build/obj/iaria-lite.dtx
 LICENSE ────────────┘              build/obj/iaria-lite.ins  (patched with patch/msg.txt)
-                                          │
-                                          v
-                                    latexmk (pdf)
-                                          │
-                                          v
-                                   build/doc/iaria-lite.pdf
+                                           │
+                                           v
+                                     latexmk (pdf)
+                                           │
+                                           v
+                                    build/doc/iaria-lite.pdf
 
 static/* ──> build/dist/iaria-lite/  (README, docstrip.cfg)
                     │
@@ -241,132 +260,142 @@ iaria-lite.zip
     ├── iaria-lite.ins
     ├── iaria-lite.dtx
     ├── iaria-lite.pdf
-    └── template/            # extracted iaria-lite-example-ctan.zip
+    └── template/            # extracted iaria-lite-example-ctan.zip (no *.cls)
 ```
 
 ## 7. Key decisions
 
-### ADR-001 — Implement the portable subset of the IARIA layout layer
+### ADR-001 — Implement `iaria-lite` as a thin wrapper
 
-**Decision.** Share the `IEEEtran` base, the IARIA typographic deviations, the caption/float configuration, the optional feature set, and the anonymous-review layer with `iaria`, but omit the bibliography layer.
+**Decision.** Replace the duplicated class implementation with
+`\LoadClass[bibtex]{iaria}` and option forwarding. Remove all layout code from
+`iaria-lite`.
 
-**Rationale.** Layout is engine-independent; citation formatting is not. Separating the two gives authors a portable path without pretending the portability comes for free.
+**Rationale.** The layout layer was duplicated between `iaria` and `iaria-lite`.
+Every fix had to be applied twice, and the copies drifted. A wrapper makes
+`iaria` the single source of truth while preserving the public class name.
 
-**Consequence.** `iaria` and `iaria-lite` contain duplicated layout code. Synchronization is manual; see section 8.
+**Consequence.** `iaria-lite` now depends on an installed `iaria`. A layout
+change in `iaria` reaches both packages immediately; `iaria-lite` must never be
+patched independently.
 
-### ADR-002 — No bibliography dependency at all
+### ADR-002 — Pin `bibtex` mode to preserve bibliography neutrality
 
-**Decision.** Do not load or configure any bibliography package, and do not provide a citation style.
+**Decision.** `\LoadClass[bibtex]{iaria}` so the wrapper never loads or configures
+`biblatex`/`biber`.
 
-**Rationale.** Any bibliography package choice is a workflow choice. Loading one would violate the portability contract even if the author could override it later.
+**Rationale.** Existing `iaria-lite` users chose the package to keep their own
+bibliography workflow. Loading `iaria`'s default biblatex stack would have been a
+backward-incompatible change.
 
-**Consequence.** Authors bring their own citation setup. The package cannot and does not claim IARIA citation conformance. Documentation must say so prominently.
+**Consequence.** `iaria`'s `bibtex`-mode stubs must not predefine biblatex
+commands. They are installed at `\begin{document}` and only when `biblatex` has
+not been loaded, so a document can still load and configure it.
 
-### ADR-003 — Do not declare input or output encoding
+### ADR-003 — Do not ship `iaria.cls` in the `iaria-lite` archive
 
-**Decision.** Omit input-encoding and output-encoding declarations from the class.
+**Decision.** The CTAN archive contains only `iaria-lite.cls`; the `iaria`
+dependency is documented and resolved from the installed package.
 
-**Rationale.** Encoding declarations are engine-specific. Leaving them to the author is the only way to remain neutral across the supported engines.
+**Rationale.** A second `iaria.cls` would conflict with the `iaria` package in
+TeX Live and split ownership of the same file.
 
-**Consequence.** Authors on pdfTeX must declare UTF-8 handling themselves if their document needs it. This is a documented author responsibility, not a class feature.
+**Consequence.** First-time users must install `iaria` as well. Examples still
+carry both classes so they compile standalone in the source repository.
 
-### ADR-004 — Load optional features through marker counters
+### ADR-004 — Examples carry both class files
 
-**Decision.** Record requested features in global counters, process options, then conditionally require the corresponding packages after the base configuration.
+**Decision.** Every `examples/*` directory contains `iaria-lite.cls` and
+`iaria.cls`.
 
-**Rationale.** `subfig` and `subcaption` must be loaded late and only when requested; the balancing strategy is author-controlled.
+**Rationale.** Examples must compile without a pre-installed package, including
+when copied out of the repository.
 
-**Consequence.** Option handling is split into declaration and loading phases. Internal counters are private.
+**Consequence.** The copy script must refresh both files; it is the guard against
+stale examples.
 
-### ADR-005 — Keep the same caption/float layer as `iaria`
+### ADR-005 — Inherit anonymous review and optional features
 
-**Decision.** Apply identical `caption` + `floatrow` configuration to table and figure captions.
+**Decision.** Do not override the `double-blind`, `subfig`, `subcaption`,
+`pbalance`, or `flushend` handling. Inherit it from `iaria`.
 
-**Rationale.** Caption behavior is part of the IARIA layout contract and does not depend on citation processing. Keeping it identical prevents drift between the two IARIA packages.
+**Rationale.** These are presentation concerns independent of the bibliography
+stack, and keeping one implementation guarantees identical behaviour in both
+packages.
 
-**Consequence.** Any change to caption behavior must be made in both packages in the same change cycle.
-
-### ADR-006 — Examples carry a copy of the class
-
-**Decision.** Every example directory contains `iaria-lite.cls`.
-
-**Rationale.** Examples must compile standalone, including when extracted from the CTAN archive.
-
-**Consequence.** Class edits must be propagated to every example. The copy script and acceptance build are the guard.
-
-### ADR-007 - Anonymous review is part of the portable layout layer
-
-**Decision.** Implement the `double-blind` option (aliases `doubleblind`, `anonymous`) and `\anonymize` exactly as in `iaria`.
-
-**Rationale.** Anonymous review is a presentation concern that depends only on the `IEEEtran` base and package loading order, not on the bibliography stack. Keeping the interface identical lets authors move a manuscript between the two IARIA packages without rewriting it.
-
-**Consequence.** The anonymous-review block is duplicated in both classes and must be synchronized like the rest of the shared layout layer. The feature is engine-neutral, so it must pass the full multi-engine compile matrix.
+**Consequence.** Their tests are the `iaria` tests plus the `iaria-lite` wrapper
+compile matrix. The `doubleblind` and `formatting` examples exercise them through
+the wrapper.
 
 ## 8. Cross-package synchronization
 
 | Concern | `iaria` | `iaria-lite` | `cs-techrep` |
 | :--- | :--- | :--- | :--- |
-| Base class | `IEEEtran` | `IEEEtran` | `IEEEtran` |
-| IARIA layout deviations | Yes | Yes | Partly (shared caption/float patterns) |
-| IARIA citation style | Yes | No | No |
-| Bibliography backend | Fixed `biblatex`/biber | Author's choice | `biblatex`/biber |
-| Caption/float configuration | Yes | Yes | Yes |
-| Optional subfigure/balancing | Yes | Yes | Yes |
-| Anonymous review | Yes | Yes | Yes |
+| Base class | `IEEEtran` | `IEEEtran` (via `iaria`) | `IEEEtran` |
+| IARIA layout deviations | Yes | Inherited | Partly (shared caption/float patterns) |
+| IARIA citation style | Yes | No (author's choice) | No |
+| Bibliography backend | Fixed `biblatex`/biber; opt-in `bibtex` | `bibtex` mode forced by wrapper; author supplies the stack | `biblatex`/biber; opt-in `bibtex` |
+| Caption/float configuration | Yes | Inherited | Yes |
+| Optional subfigure/balancing | Yes | Inherited | Yes |
+| Anonymous review | Yes | Inherited | Yes |
 | Metadata variable layer | No | No | Yes |
 | License/citation footer | No | No | Yes |
 
-**Shared-change rule.** A change to option parsing, base-class interaction, caption/float configuration, subfigure handling, or balancing support must be evaluated in all three packages. For `iaria-lite`, every such change also requires the multi-engine compile matrix.
+**Shared-change rule.** A change to option parsing, base-class interaction,
+caption/float configuration, subfigure handling, balancing support, or the
+anonymous-review layer belongs in `iaria` and is inherited by `iaria-lite`
+automatically. After changing `iaria.cls`, refresh the `iaria-lite` examples so
+they carry the new class. `cs-techrep` must still be evaluated separately.
 
 ## 9. Known gaps and risks
 
 | Item | Detail | Impact |
 | :--- | :--- | :--- |
+| Installed `iaria` required | The archive does not bundle `iaria.cls`. | A user who installs only `iaria-lite` gets a "class not found" error. Documentation must state the dependency prominently. |
+| Example drift | Examples hold copies of both classes. | A forgotten copy step ships a stale class. The copy scripts are the guard. |
 | Engine testing is manual | There is no automated multi-engine matrix. | A change can break one engine unnoticed. The manual matrix in section 10 is the current guard. |
-| Example drift | Examples hold copies of the class. | A forgotten copy step ships stale examples. The root copy script now works and is the guard. |
+| Wrapper adds a class-load indirection | Errors are reported against `iaria`. | Diagnostics name `iaria`; documentation explains the relationship. |
 
 ### Resolved
 
 | Item | Resolution |
 | :--- | :--- |
-| No anonymous review | `double-blind` (aliases `doubleblind`, `anonymous`) and `\anonymize` now match the sibling packages. |
-| Contradictory packaging README | `static/README` now describes the package as a convenient environment and consistently states that it does not implement the IARIA citation style. |
-| Missing IMRAD example | Added `examples/iaria-lite-example-imrad/`, verified with pdfLaTeX, XeLaTeX, and LuaLaTeX using BibTeX. |
-| `\usepackage{etoolbox}` inside the class | Now loaded with `\RequirePackage`. |
-| Stale class comment | The header now refers to `\documentclass[conference]{iaria-lite}` and the `iaria-lite` class. |
-| Copyright start year in generated `.dtx` | The Makefile now passes `-date "2023-..."`, matching the sibling packages. |
-| Corrupt root copy script | Replaced with the working `src/` script. |
+| Duplicated layout code | Replaced by the wrapper; `iaria` is the single source of truth. |
+| Bibliography-mode lock-in | The wrapper forces `bibtex` mode, and `iaria`'s stubs are guarded so document-loaded biblatex still works. |
+| CTAN file conflict | The archive intentionally excludes `iaria.cls`. |
+| Stale example class copies | The copy scripts refresh both `iaria-lite.cls` and `iaria.cls`. |
 
 ## 10. Verification
 
-Minimum acceptance sequence for a class change:
+Minimum acceptance sequence for a wrapper or `iaria` change:
 
 ```powershell
-# 1. Guardrail: no engine or bibliography coupling in the class.
-Select-String -Path src\*.cls -Pattern 'inputenc|fontenc|biblatex|biber|natbib|bibtex'
+# 1. Guardrail: the wrapper must contain no formatting or bibliography code.
+Select-String -Path src\iaria-lite.cls -Pattern 'inputenc|fontenc|biblatex|biber|natbib|IEEEtran|caption|floatrow'
 
-# 2. Build the package artifacts and archive.
+# 2. Refresh the examples so they carry the current wrapper and class.
+cd src
+.\_cpn_copyIntoExamplesFolder_cls.cmd
+
+# 3. Build the package artifacts and archive.
+cd ..
 make compile
 make dist
 
-# 3. Multi-engine compile of the fast example (classic BibTeX).
-cd examples/iaria-lite-example-imrad
-pdflatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-bibtex iaria-lite-example-imrad
-pdflatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-pdflatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-
-xelatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-bibtex iaria-lite-example-imrad
-xelatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-xelatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-
-lualatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-bibtex iaria-lite-example-imrad
-lualatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
-lualatex -interaction=nonstopmode -halt-on-error iaria-lite-example-imrad.tex
+# 4. Multi-engine compile of the classic-BibTeX acceptance example.
+cd examples\iaria-lite-example-pdftex-imrad-bibtex
+pdflatex -interaction=nonstopmode -halt-on-error *.tex
+bibtex iaria-lite-example-pdftex-imrad-bibtex
+pdflatex -interaction=nonstopmode -halt-on-error *.tex
+pdflatex -interaction=nonstopmode -halt-on-error *.tex
 ```
 
-The example uses classic BibTeX; substitute the author's bibliography processor for other stacks. The class must not be the reason that step is required.
+Repeat step 4 with the `-xetex-` and `-luatex-` `-bibtex` examples using their
+engine. Then compile the `-biblatexbiber` examples with their engine, `biber`,
+and two further engine runs; they must stay green, because they prove that the
+document can load `biblatex` on top of the wrapper's `bibtex` mode.
 
-Inspect each `.log` for unresolved references, missing glyphs, and package warnings. Compile `iaria-lite-example-formatting` as well when the changed area touches captions, subfigures, or balancing.
+Inspect each `.log` for unresolved references, missing glyphs, and package
+warnings. Compile `iaria-lite-example-formatting` and
+`iaria-lite-example-doubleblind` as well when the changed area touches captions,
+subfigures, balancing, or anonymous review.
